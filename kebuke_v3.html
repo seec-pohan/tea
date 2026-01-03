@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KEBUKE 可不可熟成紅茶 - 全品項統計系統</title>
+    <style>
+        :root {
+            --primary-blue: #003153; 
+            --accent-gold: #c4a77d;  
+            --bg-cream: #f4f1ea;     
+            --white: #ffffff;
+        }
+
+        body {
+            font-family: "PingFang TC", "Microsoft JhengHei", sans-serif;
+            background-color: var(--bg-cream);
+            color: var(--primary-blue);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .container {
+            background-color: var(--white);
+            max-width: 600px;
+            width: 100%;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0,49,83,0.1);
+            border: 1px solid var(--accent-gold);
+            box-sizing: border-box;
+        }
+
+        header { text-align: center; margin-bottom: 20px; }
+        header h1 { margin: 0; font-size: 26px; letter-spacing: 2px; }
+        header p { font-size: 14px; color: var(--accent-gold); font-weight: bold; margin-top: 5px; }
+
+        /* 統計看板 */
+        .stats-board {
+            display: flex;
+            justify-content: space-around;
+            background: var(--primary-blue);
+            color: var(--accent-gold);
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 25px;
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.2);
+        }
+        .stat-item { text-align: center; }
+        .stat-item .value { display: block; font-size: 28px; font-weight: bold; color: white; }
+        .stat-item .label { font-size: 12px; opacity: 0.9; letter-spacing: 1px; }
+
+        .form-group { margin-bottom: 20px; }
+        label { display: block; margin-bottom: 8px; font-weight: bold; font-size: 15px; }
+
+        input[type="text"], select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 16px;
+            outline: none;
+            background-color: #fafafa;
+        }
+
+        /* 選項網格 */
+        .radio-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+        }
+        .radio-grid input { display: none; }
+        .radio-grid label {
+            display: block;
+            padding: 10px;
+            text-align: center;
+            background: #f9f9f9;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: 0.2s;
+        }
+        .radio-grid input:checked + label {
+            background-color: var(--primary-blue);
+            color: white;
+            border-color: var(--primary-blue);
+        }
+
+        button {
+            width: 100%;
+            padding: 16px;
+            background-color: var(--accent-gold);
+            color: var(--primary-blue);
+            border: none;
+            border-radius: 6px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.3s;
+            margin-top: 10px;
+            letter-spacing: 2px;
+        }
+        button:hover { background-color: #b3966a; color: white; }
+
+        #orderList { margin-top: 30px; width: 100%; max-width: 600px; }
+        .order-card {
+            background: white;
+            padding: 15px 20px;
+            border-left: 6px solid var(--accent-gold);
+            margin-bottom: 12px;
+            border-radius: 4px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            animation: fadeIn 0.3s ease;
+        }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        
+        .order-card h4 { margin: 0; font-size: 17px; }
+        .order-card p { margin: 4px 0 0 0; font-size: 13px; color: #666; }
+        .order-price { font-weight: bold; font-size: 18px; color: var(--primary-blue); }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>KEBUKE</h1>
+        <p>可不可熟成紅茶 ‧ 團購統計系統</p>
+    </header>
+
+    <div class="stats-board">
+        <div class="stat-item">
+            <span class="label">總杯數 (TOTAL)</span>
+            <span class="value" id="totalCups">0</span>
+        </div>
+        <div class="stat-item">
+            <span class="label">總金額 (AMOUNT)</span>
+            <span class="value" id="totalAmount">0</span>
+        </div>
+    </div>
+
+    <form id="orderForm">
+        <div class="form-group">
+            <label for="userName">點餐人姓名</label>
+            <input type="text" id="userName" placeholder="請輸入姓名" required>
+        </div>
+
+        <div class="form-group">
+            <label for="drinkItem">選擇飲品 (全品項列表)</label>
+            <select id="drinkItem" required>
+                <option value="" disabled selected>--- 請選擇飲品 ---</option>
+                <optgroup label="單品茶系列 (Original Tea)">
+                    <option value="熟成紅茶" data-price="35">熟成紅茶 (經典黑茶) - $35</option>
+                    <option value="麗春紅茶" data-price="35">麗春紅茶 (花香紅茶) - $35</option>
+                    <option value="春芽綠茶" data-price="30">春芽綠茶 (清新綠茶) - $30</option>
+                    <option value="琥珀烏龍" data-price="35">琥珀烏龍 (冬茶韻味) - $35</option>
+                    <option value="胭脂紅茶" data-price="45">胭脂紅茶 (蜜桃果香) - $45</option>
+                </optgroup>
+                <optgroup label="冷露/冬瓜系列 (Winter Melon)">
+                    <option value="熟成冷露" data-price="35">熟成冷露 (紅茶+冬瓜) - $35</option>
+                    <option value="春芽冷露" data-price="35">春芽冷露 (綠茶+冬瓜) - $35</option>
+                    <option value="琥珀冷露" data-price="40">琥珀冷露 (烏龍+冬瓜) - $40</option>
+                    <option value="雙喜紅茶" data-price="40">雙喜紅茶 (紅茶+冬瓜+珍珠) - $40</option>
+                </optgroup>
+                <optgroup label="歐蕾/鮮奶系列 (Au Lait)">
+                    <option value="熟成歐蕾" data-price="55">熟成歐蕾 (鮮奶茶) - $55</option>
+                    <option value="白玉歐蕾" data-price="65">白玉歐蕾 (珍奶) - $65</option>
+                    <option value="胭脂歐蕾" data-price="65">胭脂歐蕾 (蜜桃鮮奶茶) - $65</option>
+                    <option value="琥珀歐蕾" data-price="65">琥珀歐蕾 (烏龍鮮奶茶) - $65</option>
+                    <option value="墨玉歐蕾" data-price="70">墨玉歐蕾 (咖啡凍+鮮奶茶) - $70</option>
+                </optgroup>
+                <optgroup label="特調/果茶系列 (Specialty)">
+                    <option value="胭脂多多" data-price="55">胭脂多多 (多多+蜜桃紅茶) - $55</option>
+                    <option value="春梅冰茶" data-price="50">春梅冰茶 (梅子+綠茶) - $50</option>
+                    <option value="金蜜檸檬" data-price="50">金蜜檸檬 (蜂蜜檸檬) - $50</option>
+                    <option value="柚果紅茶" data-price="65">柚果紅茶 (葡萄柚) - $65</option>
+                    <option value="雪藏紅茶" data-price="55">雪藏紅茶 (冰淇淋) - $55</option>
+                </optgroup>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label>糖度選擇</label>
+            <div class="radio-grid">
+                <input type="radio" name="sugar" value="正常" id="s1" checked><label for="s1">正常</label>
+                <input type="radio" name="sugar" value="少糖" id="s2"><label for="s2">少糖</label>
+                <input type="radio" name="sugar" value="半糖" id="s3"><label for="s3">半糖</label>
+                <input type="radio" name="sugar" value="微糖" id="s4"><label for="s4">微糖</label>
+                <input type="radio" name="sugar" value="二分" id="s5"><label for="s5">二分</label>
+                <input type="radio" name="sugar" value="無糖" id="s6"><label for="s6">無糖</label>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label>冰塊程度</label>
+            <div class="radio-grid">
+                <input type="radio" name="ice" value="正常" id="i1" checked><label for="i1">正常</label>
+                <input type="radio" name="ice" value="少冰" id="i2"><label for="i2">少冰</label>
+                <input type="radio" name="ice" value="微冰" id="i3"><label for="i3">微冰</label>
+                <input type="radio" name="ice" value="去冰" id="i4"><label for="i4">去冰</label>
+                <input type="radio" name="ice" value="完去" id="i5"><label for="i5">完去</label>
+                <input type="radio" name="ice" value="常/熱" id="i6"><label for="i6">常/熱</label>
+            </div>
+        </div>
+
+        <button type="submit">加入訂單</button>
+    </form>
+</div>
+
+<div id="orderList"></div>
+
+<script>
+    let totalCups = 0;
+    let totalAmount = 0;
+
+    const form = document.getElementById('orderForm');
+    const list = document.getElementById('orderList');
+    const cupsDisplay = document.getElementById('totalCups');
+    const amountDisplay = document.getElementById('totalAmount');
+
+    form.addEventListener('submit', function(e) {
+        e.preventDefault();
+
+        const name = document.getElementById('userName').value;
+        const drinkSelect = document.getElementById('drinkItem');
+        const drinkName = drinkSelect.value;
+        const price = parseInt(drinkSelect.options[drinkSelect.selectedIndex].getAttribute('data-price'));
+        const sugar = document.querySelector('input[name="sugar"]:checked').value;
+        const ice = document.querySelector('input[name="ice"]:checked').value;
+
+        // 更新統計數據
+        totalCups += 1;
+        totalAmount += price;
+        cupsDisplay.innerText = totalCups;
+        amountDisplay.innerText = totalAmount;
+
+        // 渲染新訂單卡片
+        const card = document.createElement('div');
+        card.className = 'order-card';
+        card.innerHTML = `
+            <div>
+                <h4>${name}：${drinkName}</h4>
+                <p>${sugar} / ${ice}</p>
+            </div>
+            <div class="order-price">$${price}</div>
+        `;
+
+        // 放在最上方
+        list.insertBefore(card, list.firstChild);
+
+        // 重置表單部分欄位
+        document.getElementById('userName').value = '';
+        drinkSelect.selectedIndex = 0;
+    });
+</script>
+
+</body>
+</html>
